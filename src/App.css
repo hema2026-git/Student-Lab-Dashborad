@@ -624,3 +624,214 @@ footer {
     padding: 17px;
   }
 }
+/* ==============================
+   API NOTICES SECTION
+============================== */
+
+.api-section {
+  margin-top: 30px;
+  width: 100%;
+}
+
+.api-section > h2 {
+  color: #1b2c49;
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.api-section > p {
+  color: #8290a5;
+  font-size: 13px;
+  margin-bottom: 22px;
+}
+
+/* Search and Filter */
+
+.api-controls {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+  width: 100%;
+}
+
+.api-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  height: 48px;
+  padding: 0 15px;
+  background: white;
+  border: 1px solid #e0e6f0;
+  border-radius: 9px;
+  color: #8290a5;
+}
+
+.api-search:focus-within {
+  border-color: #3979df;
+  box-shadow: 0 0 0 3px #3979df18;
+}
+
+.api-search input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #263650;
+  font-size: 13px;
+}
+
+.api-controls select {
+  height: 48px;
+  min-width: 145px;
+  padding: 0 12px;
+  border: 1px solid #e0e6f0;
+  border-radius: 9px;
+  background: white;
+  color: #263650;
+  outline: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.api-controls select:focus {
+  border-color: #3979df;
+}
+
+/* Number of posts */
+
+.api-result-count {
+  color: #71809a;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+/* API Post Cards */
+
+.api-post-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.api-post-card {
+  background: white;
+  border: 1px solid #edf0f6;
+  border-radius: 12px;
+  padding: 22px;
+  transition: 0.2s ease;
+  min-width: 0;
+}
+
+.api-post-card:hover {
+  transform: translateY(-3px);
+  border-color: #cbdcff;
+  box-shadow: 0 10px 25px #1d3d7012;
+}
+
+.post-user {
+  display: inline-block;
+  background: #eaf1ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin-bottom: 13px;
+}
+
+.api-post-card h3 {
+  color: #1b2c49;
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+
+.api-post-card p {
+  color: #78869d;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.api-post-card small {
+  display: block;
+  color: #3979df;
+  font-size: 11px;
+  font-weight: 600;
+  border-top: 1px solid #edf0f6;
+  padding-top: 12px;
+}
+
+/* Loading and Error Messages */
+
+.api-message {
+  background: white;
+  color: #3979df;
+  text-align: center;
+  padding: 25px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-top: 15px;
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+.error-message button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  padding: 10px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Mobile Responsive Design */
+
+@media (max-width: 900px) {
+  .api-post-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .api-section {
+    margin-top: 22px;
+  }
+
+  .api-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .api-search {
+    width: 100%;
+  }
+
+  .api-controls select {
+    width: 100%;
+  }
+
+  .api-post-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .api-post-card {
+    padding: 18px;
+  }
+
+  .api-section > h2 {
+    font-size: 19px;
+  }
+}
