@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+
 import {
   LayoutDashboard,
   BookOpen,
@@ -15,9 +16,11 @@ import {
   FileText,
   ArrowRight,
   Home,
+  BarChart3,
 } from "lucide-react";
 
 import "./App.css";
+import Analytics from "./Analytics";
 
 // Existing lab resources
 const resources = [
@@ -94,14 +97,14 @@ function App() {
   const [selectedResource, setSelectedResource] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // API states
+  // Existing Notices API states
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [apiSearch, setApiSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState("all");
 
-  // Fetch API data
+  // Fetch Notices API data
   useEffect(() => {
     const fetchPosts = async () => {
       try {
@@ -131,7 +134,9 @@ function App() {
 
   // Search existing lab resources
   const filteredResources = resources.filter((resource) =>
-    `${resource.title} ${resource.category} ${resource.description} ${resource.materials.join(" ")}`
+    `${resource.title} ${resource.category} ${resource.description} ${resource.materials.join(
+      " "
+    )}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
@@ -149,13 +154,15 @@ function App() {
     return matchesSearch && matchesUser;
   });
 
-  // Navigation
+  // Sidebar navigation
   const navigation = [
     { name: "Dashboard", icon: LayoutDashboard },
     { name: "Lab Resources", icon: BookOpen },
+    { name: "Analytics", icon: BarChart3 },
     { name: "Notices", icon: Bell },
   ];
 
+  // Navigation function
   const openPage = (page) => {
     setActivePage(page);
     setSelectedResource(null);
@@ -212,8 +219,9 @@ function App() {
     <div className="app-layout">
 
       {/* Sidebar */}
-      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
-
+      <aside
+        className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}
+      >
         <div className="brand">
           <div className="brand-icon">
             <BookOpen />
@@ -254,7 +262,6 @@ function App() {
         </nav>
 
         <div className="sidebar-bottom">
-
           <div className="student-mini">
             <div className="avatar">
               {username.charAt(0).toUpperCase()}
@@ -278,10 +285,10 @@ function App() {
             <LogOut size={18} />
             Logout
           </button>
-
         </div>
       </aside>
 
+      {/* Mobile overlay */}
       {menuOpen && (
         <div
           className="mobile-overlay"
@@ -294,7 +301,6 @@ function App() {
 
         {/* Topbar */}
         <header className="topbar">
-
           <button
             className="menu-button"
             onClick={() => setMenuOpen(true)}
@@ -316,14 +322,12 @@ function App() {
               {username.charAt(0).toUpperCase()}
             </div>
           </div>
-
         </header>
 
         <div className="page-content">
 
           {/* Welcome banner */}
           <section className="welcome-banner">
-
             <div>
               <span className="eyebrow">
                 STUDENT LEARNING SPACE
@@ -347,12 +351,16 @@ function App() {
             <div className="banner-icon">
               <FlaskConical size={76} />
             </div>
-
           </section>
 
-          {/* API Notices page */}
-          {activePage === "Notices" ? (
+          {/* Analytics page */}
+          {activePage === "Analytics" ? (
 
+            <Analytics />
+
+          ) : activePage === "Notices" ? (
+
+            /* Existing API Notices page */
             <section className="api-section">
 
               <h2>API Notices</h2>
@@ -415,9 +423,7 @@ function App() {
 
               {/* Display API data */}
               {!loading && !error && (
-
                 <>
-
                   <p className="api-result-count">
                     {filteredPosts.length} posts found
                   </p>
@@ -425,12 +431,10 @@ function App() {
                   <div className="api-post-grid">
 
                     {filteredPosts.map((post) => (
-
                       <article
                         className="api-post-card"
                         key={post.id}
                       >
-
                         <span className="post-user">
                           User {post.userId}
                         </span>
@@ -442,9 +446,7 @@ function App() {
                         <small>
                           Post ID: {post.id}
                         </small>
-
                       </article>
-
                     ))}
 
                     {filteredPosts.length === 0 && (
@@ -469,9 +471,7 @@ function App() {
                     )}
 
                   </div>
-
                 </>
-
               )}
 
             </section>
@@ -492,9 +492,7 @@ function App() {
 
               {selectedResource.materials.map(
                 (material, index) => (
-
                   <div className="material-item" key={material}>
-
                     <FileText />
 
                     <span>{material}</span>
@@ -502,9 +500,7 @@ function App() {
                     <span className="material-label">
                       Resource {index + 1}
                     </span>
-
                   </div>
-
                 )
               )}
 
@@ -519,9 +515,7 @@ function App() {
 
             /* Dashboard and Lab Resources */
             <>
-
               <div className="section-heading">
-
                 <div>
                   <h2>
                     {activePage === "Dashboard"
@@ -537,12 +531,10 @@ function App() {
                 <span className="resource-count">
                   {filteredResources.length} Resources
                 </span>
-
               </div>
 
               {/* Existing resource search */}
               <div className="search-box">
-
                 <Search size={20} />
 
                 <input
@@ -557,23 +549,19 @@ function App() {
                     Clear
                   </button>
                 )}
-
               </div>
 
               {/* Resource cards */}
               <div className="resource-grid">
 
                 {filteredResources.map((resource) => {
-
                   const Icon = resource.icon;
 
                   return (
-
                     <article
                       className="resource-card"
                       key={resource.id}
                     >
-
                       <div className="resource-icon">
                         <Icon size={27} />
                       </div>
@@ -593,17 +581,12 @@ function App() {
                         Access Resources
                         <ArrowRight size={17} />
                       </button>
-
                     </article>
-
                   );
-
                 })}
 
                 {filteredResources.length === 0 && (
-
                   <div className="empty-state">
-
                     <Search size={34} />
 
                     <h3>No resources found</h3>
@@ -615,15 +598,11 @@ function App() {
                     <button onClick={() => setSearch("")}>
                       Clear Search
                     </button>
-
                   </div>
-
                 )}
 
               </div>
-
             </>
-
           )}
 
         </div>
@@ -633,7 +612,6 @@ function App() {
         </footer>
 
       </main>
-
     </div>
   );
 }
