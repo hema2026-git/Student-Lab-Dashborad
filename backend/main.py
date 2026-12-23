@@ -1,8 +1,21 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
-app = FastAPI(title="Student Lab Analytics API")
+from database import Base, engine, get_db
+from models import User
+from schemas import RegisterRequest, LoginRequest, TokenResponse
+from auth import hash_password, verify_password, create_access_token
+
+from fastapi import status
+
+
+# Create database tables
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Student Lab Dashboard API")
+
 
 # Allow React frontend to access the API
 app.add_middleware(
@@ -12,6 +25,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # Sample student data
 students = [
@@ -31,7 +45,66 @@ students = [
 # Home API
 @app.get("/")
 def home():
-    return {"message": "Student Lab Analytics API is running"}
+    return {"message": "Student Lab Dashboard API is running"}
+
+
+# Student Registration API
+@app.post("/register", response_model=TokenResponse)
+def register(user_data: RegisterRequest, db: Session = Depends(get_db)):
+
+    existing_user = db.query(User).filter(
+        User.email == user_data.email.lower()
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered"
+        )
+
+    new_user = User(
+        full_name=user_data.full_name,
+        email=user_data.email.lower(),
+        hashed_password=hash_password(user_data.password)
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    token = create_access_token(new_user.id)
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": new_user
+    }
+
+
+# Student Login API
+@app.post("/login", response_model=TokenResponse)
+def login(user_data: LoginRequest, db: Session = Depends(get_db)):
+
+    user = db.query(User).filter(
+        User.email == user_data.email.lower()
+    ).first()
+
+    if not user or not verify_password(
+        user_data.password,
+        user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password"
+        )
+
+    token = create_access_token(user.id)
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": user
+    }
 
 
 # Get all students

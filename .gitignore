@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Backend Python files
+backend/.env
+backend/venv/
+backend/__pycache__/
+__pycache__/
+*.pyc

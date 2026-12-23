@@ -17,10 +17,14 @@ import {
   ArrowRight,
   Home,
   BarChart3,
+  Clock,
+  Trash2,
 } from "lucide-react";
 
 import "./App.css";
 import Analytics from "./Analytics";
+import Login from "./components/Login";
+import Register from "./components/Register";
 
 // Existing lab resources
 const resources = [
@@ -86,10 +90,133 @@ const resources = [
   },
 ];
 
+// Activity Tracking using LocalStorage
+const saveActivity = (user, action) => {
+  try {
+    const activities = JSON.parse(
+      localStorage.getItem("recentActivities") || "[]"
+    );
+
+    const newActivity = {
+      id: Date.now(),
+      name: user?.full_name || "Student",
+      email: user?.email || "",
+      action,
+      date: new Date().toLocaleDateString(),
+      time: new Date().toLocaleTimeString(),
+    };
+
+    activities.unshift(newActivity);
+
+    localStorage.setItem(
+      "recentActivities",
+      JSON.stringify(activities.slice(0, 50))
+    );
+  } catch (error) {
+    console.error("Unable to save activity:", error);
+  }
+};
+
 function App() {
-  // Login states
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [username, setUsername] = useState("");
+  // Authentication states
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem("user");
+
+    try {
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [loggedIn, setLoggedIn] = useState(() => {
+    return !!localStorage.getItem("access_token");
+  });
+
+  const [authPage, setAuthPage] = useState("login");
+
+  const username = user?.full_name || "";
+
+  // Recent Activity state
+  const [recentActivities, setRecentActivities] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("recentActivities") || "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+
+  // Notification states
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("notifications") || "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  // Add a new notification
+  const addNotification = (message) => {
+    const newNotification = {
+      id: Date.now(),
+      message,
+      date: new Date().toLocaleDateString(),
+      time: new Date().toLocaleTimeString(),
+      read: false,
+    };
+
+    setNotifications((previous) => {
+      const updated = [newNotification, ...previous].slice(0, 30);
+
+      localStorage.setItem(
+        "notifications",
+        JSON.stringify(updated)
+      );
+
+      return updated;
+    });
+  };
+
+  // Open and close notification panel
+  const toggleNotifications = () => {
+    const nextState = !showNotifications;
+
+    setShowNotifications(nextState);
+
+    // Mark notifications as read when the panel is opened
+    if (nextState) {
+      setNotifications((previous) => {
+        const updated = previous.map((notification) => ({
+          ...notification,
+          read: true,
+        }));
+
+        localStorage.setItem(
+          "notifications",
+          JSON.stringify(updated)
+        );
+
+        return updated;
+      });
+    }
+  };
+
+  // Clear all notifications
+  const clearNotifications = () => {
+    setNotifications([]);
+    localStorage.removeItem("notifications");
+  };
+
+  // Unread notification count
+  const unreadCount = notifications.filter(
+    (notification) => !notification.read
+  ).length;
 
   // Navigation states
   const [activePage, setActivePage] = useState("Dashboard");
@@ -103,6 +230,55 @@ function App() {
   const [error, setError] = useState("");
   const [apiSearch, setApiSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState("all");
+
+  // Handle successful login
+  const handleLogin = (userData) => {
+    setUser(userData);
+    setLoggedIn(true);
+
+    // Save login activity
+    saveActivity(userData, "Login");
+
+    setRecentActivities((previous) => {
+      try {
+        return JSON.parse(
+          localStorage.getItem("recentActivities") || "[]"
+        );
+      } catch {
+        return previous;
+      }
+    });
+
+    // Add login notification
+    const name = userData?.full_name || "Student";
+    addNotification(`Welcome, ${name}! You have successfully logged in.`);
+  };
+
+  // Handle logout
+  const handleLogout = () => {
+    // Save logout activity before clearing user details
+    saveActivity(user, "Logout");
+
+    try {
+      setRecentActivities(
+        JSON.parse(
+          localStorage.getItem("recentActivities") || "[]"
+        )
+      );
+    } catch {
+      // Keep the existing activity state if parsing fails
+    }
+
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("user");
+
+    setUser(null);
+    setLoggedIn(false);
+    setAuthPage("login");
+    setActivePage("Dashboard");
+    setSelectedResource(null);
+    setShowNotifications(false);
+  };
 
   // Fetch Notices API data
   useEffect(() => {
@@ -134,9 +310,9 @@ function App() {
 
   // Search existing lab resources
   const filteredResources = resources.filter((resource) =>
-    `${resource.title} ${resource.category} ${resource.description} ${resource.materials.join(
-      " "
-    )}`
+    `${resource.title} ${resource.category} ${
+      resource.description
+    } ${resource.materials.join(" ")}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
@@ -160,6 +336,7 @@ function App() {
     { name: "Lab Resources", icon: BookOpen },
     { name: "Analytics", icon: BarChart3 },
     { name: "Notices", icon: Bell },
+    { name: "Recent Activity", icon: Clock },
   ];
 
   // Navigation function
@@ -170,48 +347,20 @@ function App() {
     setApiSearch("");
     setSelectedUser("all");
     setMenuOpen(false);
+    setShowNotifications(false);
   };
 
-  // Login page
+  // Show Login or Registration page
   if (!loggedIn) {
-    return (
-      <div className="login-page">
-        <div className="login-box">
-          <div className="login-logo">
-            <BookOpen size={34} />
-          </div>
-
-          <h1>Student Lab Portal</h1>
-
-          <p>Access your laboratory learning resources</p>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-
-              if (username.trim()) {
-                setLoggedIn(true);
-              }
-            }}
-          >
-            <label>Student Name</label>
-
-            <input
-              type="text"
-              placeholder="Enter your name"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-
-            <button className="login-button" type="submit">
-              Login to Dashboard
-            </button>
-          </form>
-
-          <small>Student Learning Resource Portal</small>
-        </div>
-      </div>
+    return authPage === "login" ? (
+      <Login
+        onLogin={handleLogin}
+        onShowRegister={() => setAuthPage("register")}
+      />
+    ) : (
+      <Register
+        onShowLogin={() => setAuthPage("login")}
+      />
     );
   }
 
@@ -275,12 +424,7 @@ function App() {
 
           <button
             className="logout-link"
-            onClick={() => {
-              setLoggedIn(false);
-              setUsername("");
-              setActivePage("Dashboard");
-              setSelectedResource(null);
-            }}
+            onClick={handleLogout}
           >
             <LogOut size={18} />
             Logout
@@ -314,6 +458,217 @@ function App() {
           </div>
 
           <div className="topbar-right">
+
+            {/* Notification Bell */}
+            <div
+              style={{
+                position: "relative",
+                display: "inline-flex",
+                alignItems: "center",
+              }}
+            >
+              <button
+                onClick={toggleNotifications}
+                title="Notifications"
+                aria-label="Open notifications"
+                style={{
+                  position: "relative",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: "8px",
+                  color: "#2563eb",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Bell size={22} />
+
+                {unreadCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "0px",
+                      right: "0px",
+                      minWidth: "17px",
+                      height: "17px",
+                      borderRadius: "50%",
+                      background: "#ef4444",
+                      color: "white",
+                      fontSize: "10px",
+                      fontWeight: "bold",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "0 4px",
+                    }}
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Notification Panel */}
+              {showNotifications && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "45px",
+                    right: "0",
+                    width: "320px",
+                    maxWidth: "85vw",
+                    background: "#ffffff",
+                    borderRadius: "12px",
+                    boxShadow: "0 8px 30px rgba(0,0,0,0.15)",
+                    border: "1px solid #e2e8f0",
+                    zIndex: 1000,
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Panel Header */}
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "15px",
+                      borderBottom: "1px solid #e5e7eb",
+                    }}
+                  >
+                    <h3
+                      style={{
+                        margin: 0,
+                        fontSize: "16px",
+                        color: "#17233d",
+                      }}
+                    >
+                      Notifications
+                    </h3>
+
+                    <button
+                      onClick={() => setShowNotifications(false)}
+                      aria-label="Close notifications"
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        color: "#64748b",
+                      }}
+                    >
+                      <X size={19} />
+                    </button>
+                  </div>
+
+                  {/* Clear All */}
+                  {notifications.length > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        padding: "8px 12px",
+                        borderBottom: "1px solid #f1f5f9",
+                      }}
+                    >
+                      <button
+                        onClick={clearNotifications}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          background: "transparent",
+                          border: "none",
+                          color: "#dc2626",
+                          fontSize: "12px",
+                          fontWeight: "600",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Trash2 size={14} />
+                        Clear All
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Notification List */}
+                  <div
+                    style={{
+                      maxHeight: "350px",
+                      overflowY: "auto",
+                    }}
+                  >
+                    {notifications.length === 0 ? (
+                      <div
+                        style={{
+                          padding: "30px 15px",
+                          textAlign: "center",
+                          color: "#71809a",
+                        }}
+                      >
+                        <Bell
+                          size={30}
+                          style={{ marginBottom: "10px" }}
+                        />
+
+                        <p style={{ margin: 0 }}>
+                          No notifications available.
+                        </p>
+                      </div>
+                    ) : (
+                      notifications.map((notification) => (
+                        <div
+                          key={notification.id}
+                          style={{
+                            padding: "13px 15px",
+                            borderBottom: "1px solid #f1f5f9",
+                            background: notification.read
+                              ? "#ffffff"
+                              : "#eff6ff",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: "10px",
+                            }}
+                          >
+                            <Bell
+                              size={17}
+                              color="#2563eb"
+                              style={{ flexShrink: 0, marginTop: "2px" }}
+                            />
+
+                            <div style={{ flex: 1 }}>
+                              <p
+                                style={{
+                                  margin: "0 0 6px",
+                                  fontSize: "13px",
+                                  color: "#334155",
+                                  lineHeight: "1.5",
+                                }}
+                              >
+                                {notification.message}
+                              </p>
+
+                              <small
+                                style={{
+                                  color: "#94a3b8",
+                                  fontSize: "11px",
+                                }}
+                              >
+                                {notification.date} at {notification.time}
+                              </small>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <span className="welcome-user">
               Welcome, {username}
             </span>
@@ -353,9 +708,45 @@ function App() {
             </div>
           </section>
 
-          {/* Analytics page */}
-          {activePage === "Analytics" ? (
+          {/* Recent Activity page */}
+          {activePage === "Recent Activity" ? (
 
+            <section className="api-section">
+              <h2>Recent Activity</h2>
+
+              <p>
+                History of student login and logout activities.
+              </p>
+
+              {recentActivities.length === 0 ? (
+                <p>No activities recorded yet.</p>
+              ) : (
+                recentActivities.map((activity) => (
+                  <div
+                    key={activity.id}
+                    className="material-item"
+                    style={{ marginBottom: "12px" }}
+                  >
+                    <Clock size={20} />
+
+                    <div>
+                      <strong>{activity.name}</strong>
+
+                      <p>
+                        {activity.action} - {activity.date} at{" "}
+                        {activity.time}
+                      </p>
+
+                      <small>{activity.email}</small>
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
+
+          ) : activePage === "Analytics" ? (
+
+            /* Analytics page */
             <Analytics />
 
           ) : activePage === "Notices" ? (
